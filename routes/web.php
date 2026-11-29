@@ -106,6 +106,8 @@ Route::middleware(['auth'])->group(function () {
 
         // 5. PROFIL & ALAMAT PENGIRIMAN UTAMA PELANGGAN
         Route::get('/profil-pelanggan', [CustomerProfileController::class, 'show'])->name('profile');
+        Route::put('/profil-pelanggan', [CustomerProfileController::class, 'updateProfile'])->name('profile.update');
+        Route::delete('/profil-pelanggan/foto', [CustomerProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
         Route::put('/profil-pelanggan/alamat', [CustomerProfileController::class, 'updateAddress'])->name('profile.address.update');
     });
 });
@@ -174,6 +176,7 @@ Route::middleware(['role:admin'])->group(function () {
 
     Route::get('/owner/profil', [OwnerDashboardController::class, 'showProfile'])->name('owner.profil');
     Route::put('/owner/profil', [OwnerDashboardController::class, 'updateProfile'])->name('owner.profil.update');
+    Route::delete('/owner/profil/foto', [OwnerDashboardController::class, 'deleteAvatar'])->name('owner.profil.avatar.delete');
     Route::get('/profil-owner', [OwnerDashboardController::class, 'showProfile']);
 });
 

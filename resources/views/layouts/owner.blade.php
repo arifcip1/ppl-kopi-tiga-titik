@@ -52,9 +52,13 @@
 
             <!-- Identitas Akun Login di Sidebar -->
             <div class="mx-3 my-2 p-2 bg-blue-50/70 rounded-xl border border-blue-100/80 flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-lg bg-blue-900 text-white font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
-                    {{ strtoupper(substr(auth()->user()->name ?? 'O', 0, 1)) }}
-                </div>
+                @if(!empty($authAvatarUrl))
+                    <img src="{{ $authAvatarUrl }}" alt="Foto Profil" class="w-7 h-7 rounded-lg object-cover shadow-xs shrink-0 border border-blue-200">
+                @else
+                    <div class="w-7 h-7 rounded-lg bg-blue-900 text-white font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
+                        {{ strtoupper(substr(auth()->user()->name ?? 'O', 0, 1)) }}
+                    </div>
+                @endif
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-1">
                         <span class="text-xs font-bold text-slate-900 truncate font-['Plus_Jakarta_Sans']">{{ auth()->user()->name ?? 'Owner' }}</span>
@@ -65,7 +69,7 @@
             </div>
         </div>
 
-        <!-- Bagian Tengah: List 8 Menu Navigasi Utama Resmi (Scrollable aman jika layar pendek) -->
+        <!-- Bagian Tengah: List 7 Menu Navigasi Utama Resmi (Admin / Owner - Tanpa Duplikat Pesanan) -->
         <div class="flex-1 overflow-y-auto px-2.5 py-1 flex flex-col gap-0.5">
             <div class="px-2.5 py-1 text-[9px] font-bold text-slate-400 uppercase tracking-wider">MENU UTAMA</div>
 
@@ -91,13 +95,7 @@
                 <span>Kelola Produk</span>
             </a>
 
-            <!-- 4. Pesanan -->
-            <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors {{ $activeMenu === 'pesanan' ? 'font-bold text-white bg-blue-900 shadow-xs' : 'text-slate-600 hover:text-blue-900 hover:bg-slate-100' }}">
-                <span class="material-symbols-outlined text-lg {{ $activeMenu === 'pesanan' ? 'text-white' : 'text-slate-500' }}">shopping_bag</span>
-                <span>Pesanan</span>
-            </a>
-
-            <!-- 5. Riwayat Penjualan -->
+            <!-- 4. Riwayat Penjualan -->
             <a href="{{ url('/owner/riwayat-penjualan') }}" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors {{ $activeMenu === 'riwayat-penjualan' ? 'font-bold text-white bg-blue-900 shadow-xs' : 'text-slate-600 hover:text-blue-900 hover:bg-slate-100' }}">
                 <span class="material-symbols-outlined text-lg {{ $activeMenu === 'riwayat-penjualan' ? 'text-white' : 'text-slate-500' }}">receipt_long</span>
                 <span>Riwayat Penjualan</span>

@@ -84,13 +84,24 @@
                         <!-- Header Kartu: Kode & Status -->
                         <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
                             <div>
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="font-extrabold text-blue-900 font-['Plus_Jakarta_Sans'] text-sm tracking-tight">
                                         {{ $order->kode }}
                                     </span>
                                     <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-full">
                                         {{ $order->total_botol }} Botol
                                     </span>
+                                    @if($order->metode_pemenuhan === 'ambil_sendiri')
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold rounded-full">
+                                            <span class="material-symbols-outlined text-[12px]">storefront</span>
+                                            <span>Ambil di Lapak</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold rounded-full">
+                                            <span class="material-symbols-outlined text-[12px]">local_shipping</span>
+                                            <span>Pesan Antar</span>
+                                        </span>
+                                    @endif
                                 </div>
                                 <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
                                     <span class="material-symbols-outlined text-[13px]">calendar_today</span>
@@ -127,26 +138,49 @@
                                 </div>
                             @endforeach
 
-                            <!-- Info Pengantaran & Kurir -->
-                            <div class="pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-600">
-                                <div class="flex items-center gap-1 truncate max-w-[70%]">
-                                    <span class="material-symbols-outlined text-blue-900 text-sm shrink-0">location_on</span>
-                                    <span class="truncate">{{ $order->alamat ?? 'Diantar ke lokasi tujuan' }}</span>
-                                </div>
-                                <span class="text-blue-900 font-bold shrink-0">
-                                    {{ $order->courier ? 'Kurir: ' . $order->courier->name : 'Kurir Toko' }}
-                                </span>
+                            <!-- Info Pemenuhan & Lokasi -->
+                            <div class="pt-2 border-t border-slate-200/60 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                                @if($order->metode_pemenuhan === 'ambil_sendiri')
+                                    <div class="flex items-center gap-1 truncate max-w-[65%]">
+                                        <span class="material-symbols-outlined text-purple-700 text-sm shrink-0">storefront</span>
+                                        <span class="truncate">{{ $order->nama_lokasi_asal ?? 'Lapak Kopi Tiga Titik' }}</span>
+                                    </div>
+                                    <span class="text-purple-700 font-bold shrink-0">Ambil di Lapak</span>
+                                @else
+                                    <div class="flex items-center gap-1 truncate max-w-[65%]">
+                                        <span class="material-symbols-outlined text-blue-900 text-sm shrink-0">location_on</span>
+                                        <span class="truncate">{{ $order->alamat ?? 'Diantar ke lokasi tujuan' }}</span>
+                                    </div>
+                                    <span class="text-blue-900 font-bold shrink-0">
+                                        {{ $order->courier ? 'Kurir: ' . $order->courier->name : 'Kurir Toko' }}
+                                    </span>
+                                @endif
                             </div>
                         </div>
 
-                        <!-- Footer: Total & Tombol Aksi (FR-13 - PPL 24) -->
+                        <!-- Footer: Total & Tombol Aksi (FR-13 & FR-5.7 Cancel) -->
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pt-1 gap-2.5">
                             <div class="flex items-center justify-between sm:block">
                                 <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Total Tagihan</span>
                                 <span class="text-sm sm:text-base font-extrabold text-blue-900 font-['Plus_Jakarta_Sans']">{{ $order->total_formatted }}</span>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                @if($order->canBeCancelledByCustomer())
+                                    <button type="button"
+                                            onclick="openCancelOrderModal('{{ route('orders.cancel', $order->id) }}', '{{ $order->kode }}')"
+                                            class="flex-1 sm:flex-none px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                                            title="Batalkan Pesanan">
+                                        <span class="material-symbols-outlined text-sm">cancel</span>
+                                        <span>Batalkan</span>
+                                    </button>
+                                @endif
+                                @if($order->isWaitingPayment())
+                                    <a href="{{ route('payment', $order->kode) }}" class="flex-1 sm:flex-none px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors shadow-xs">
+                                        <span class="material-symbols-outlined text-sm">qr_code_2</span>
+                                        <span>Bayar</span>
+                                    </a>
+                                @endif
                                 <a href="{{ route('orders.nota', $order->kode) }}" class="flex-1 sm:flex-none px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors shadow-2xs" title="Lihat Nota Digital">
                                     <span class="material-symbols-outlined text-sm">receipt_long</span>
                                     <span>Nota</span>
@@ -191,13 +225,29 @@
                         <!-- Header Kartu: Kode & Status -->
                         <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
                             <div>
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="font-bold text-slate-900 font-['Plus_Jakarta_Sans'] text-sm tracking-tight">
                                         {{ $order->kode }}
                                     </span>
                                     <span class="px-2 py-0.2 bg-slate-100 text-slate-600 text-[10px] font-semibold rounded-full">
                                         {{ $order->total_botol }} Botol
                                     </span>
+                                    @if(($order->sumber_transaksi ?? 'online') === 'pos')
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold rounded-full">
+                                            <span class="material-symbols-outlined text-[12px]">point_of_sale</span>
+                                            <span>POS Lapak</span>
+                                        </span>
+                                    @elseif($order->metode_pemenuhan === 'ambil_sendiri')
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold rounded-full">
+                                            <span class="material-symbols-outlined text-[12px]">storefront</span>
+                                            <span>Ambil di Lapak</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold rounded-full">
+                                            <span class="material-symbols-outlined text-[12px]">local_shipping</span>
+                                            <span>Pesan Antar</span>
+                                        </span>
+                                    @endif
                                 </div>
                                 <p class="text-[11px] text-slate-400 mt-0.5">
                                     {{ $order->tanggal_formatted }}
@@ -246,10 +296,51 @@
         @endif
     </div>
 
+    <!-- Modal Konfirmasi Pembatalan Pesanan Template (FR-5.7 / TC-16) -->
+    <div id="modal-cancel-order-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-200" onclick="if (event.target === this) closeCancelOrderModal()">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-100 text-center flex flex-col items-center">
+            <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center mb-3">
+                <span class="material-symbols-outlined text-3xl">cancel</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base font-['Plus_Jakarta_Sans']">Batalkan Pesanan Ini?</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                Pesanan <strong id="cancel-modal-kode" class="text-slate-900">#</strong> akan dibatalkan dan stok produk yang ditahan akan otomatis dikembalikan ke katalog.
+            </p>
+            <form id="cancel-order-form" method="POST" action="" class="mt-5 w-full grid grid-cols-2 gap-2.5">
+                @csrf
+                <button type="button" onclick="closeCancelOrderModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                    Kembali
+                </button>
+                <button type="submit" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer">
+                    Ya, Batalkan
+                </button>
+            </form>
+        </div>
+    </div>
+
 @endsection
 
 @push('scripts')
 <script>
+    function openCancelOrderModal(actionUrl, kode) {
+        const modal = document.getElementById('modal-cancel-order-confirm');
+        const form = document.getElementById('cancel-order-form');
+        const kodeEl = document.getElementById('cancel-modal-kode');
+        if (form) form.action = actionUrl;
+        if (kodeEl) kodeEl.textContent = '#' + kode;
+        if (modal) {
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+    }
+
+    function closeCancelOrderModal() {
+        const modal = document.getElementById('modal-cancel-order-confirm');
+        if (!modal) return;
+        modal.classList.add('opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 200);
+    }
+
     function switchOrderTab(tab) {
         const btnBerjalan = document.getElementById('btn-tab-berjalan');
         const btnSelesai = document.getElementById('btn-tab-selesai');

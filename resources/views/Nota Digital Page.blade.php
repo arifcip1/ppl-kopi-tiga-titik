@@ -1,6 +1,7 @@
 @php
     $isOwnerViewer = in_array(auth()->user()->role ?? '', ['admin', 'owner']);
     $isPosOrder = ($order->sumber_transaksi ?? 'online') === 'pos';
+    $canPrintNota = ($order->status ?? '') === 'selesai';
 @endphp
 
 @extends($isOwnerViewer ? 'layouts.owner' : 'layouts.pelanggan')
@@ -13,24 +14,26 @@
 
 @section('header_actions')
     <div class="flex items-center gap-1.5 sm:gap-2 print:hidden">
-        <!-- Tombol Unduh PDF (Mobile: Icon Button Ringkas 32px, Desktop: Label Lengkap) -->
-        <button type="button" 
-                id="btn-download-pdf-nav"
-                onclick="downloadReceiptPdf()" 
-                class="w-8 h-8 sm:w-auto px-0 sm:px-3 py-0 sm:py-1.5 bg-blue-900 hover:bg-blue-800 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer shrink-0" 
-                title="Unduh Nota Digital PDF">
-            <span class="material-symbols-outlined text-base">file_download</span>
-            <span class="hidden sm:inline">Unduh PDF</span>
-        </button>
+        @if($canPrintNota)
+            <!-- Tombol Unduh PDF (Hanya aktif saat status Selesai - TC-14) -->
+            <button type="button" 
+                    id="btn-download-pdf-nav"
+                    onclick="downloadReceiptPdf()" 
+                    class="w-8 h-8 sm:w-auto px-0 sm:px-3 py-0 sm:py-1.5 bg-blue-900 hover:bg-blue-800 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer shrink-0" 
+                    title="Unduh Nota Digital PDF">
+                <span class="material-symbols-outlined text-base">file_download</span>
+                <span class="hidden sm:inline">Unduh PDF</span>
+            </button>
 
-        <!-- Tombol Cetak Nota -->
-        <button type="button" 
-                onclick="window.print()" 
-                class="w-8 h-8 sm:w-auto px-0 sm:px-3 py-0 sm:py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-all shadow-2xs cursor-pointer shrink-0" 
-                title="Cetak Nota">
-            <span class="material-symbols-outlined text-base">print</span>
-            <span class="hidden sm:inline">Cetak</span>
-        </button>
+            <!-- Tombol Cetak Nota -->
+            <button type="button" 
+                    onclick="window.print()" 
+                    class="w-8 h-8 sm:w-auto px-0 sm:px-3 py-0 sm:py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-all shadow-2xs cursor-pointer shrink-0" 
+                    title="Cetak Nota">
+                <span class="material-symbols-outlined text-base">print</span>
+                <span class="hidden sm:inline">Cetak</span>
+            </button>
+        @endif
 
         @if($isPosOrder && $isOwnerViewer)
             <!-- Kembali ke POS Kasir -->
@@ -326,34 +329,46 @@
 
     </div>
 
-    <!-- Baris Tombol Aksi Unduh PDF, Gambar PNG & Cetak di Bawah Struk (Mobile & Desktop Friendly) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 print:hidden">
-        <!-- 1. Unduh File PDF Resmi A4 -->
-        <button type="button" 
-                onclick="downloadReceiptPdf()" 
-                id="btn-download-pdf-bottom"
-                class="py-3 px-3 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer">
-            <span class="material-symbols-outlined text-base">picture_as_pdf</span>
-            <span id="btn-download-text-bottom">Unduh File PDF</span>
-        </button>
+    <!-- Baris Tombol Aksi Unduh PDF, Gambar PNG & Cetak di Bawah Struk (Aktif Saat Status Selesai - TC-14) -->
+    @if($canPrintNota)
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 print:hidden">
+            <!-- 1. Unduh File PDF Resmi A4 -->
+            <button type="button" 
+                    onclick="downloadReceiptPdf()" 
+                    id="btn-download-pdf-bottom"
+                    class="py-3 px-3 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer">
+                <span class="material-symbols-outlined text-base">picture_as_pdf</span>
+                <span id="btn-download-text-bottom">Unduh File PDF</span>
+            </button>
 
-        <!-- 2. Unduh Gambar Struk (PNG) untuk Kirim Cepat / Galeri HP -->
-        <button type="button" 
-                onclick="downloadReceiptPng()" 
-                id="btn-download-png-bottom"
-                class="py-3 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 active:scale-98 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer">
-            <span class="material-symbols-outlined text-base text-indigo-700">image</span>
-            <span id="btn-download-png-text">Unduh Gambar (PNG)</span>
-        </button>
+            <!-- 2. Unduh Gambar Struk (PNG) untuk Kirim Cepat / Galeri HP -->
+            <button type="button" 
+                    onclick="downloadReceiptPng()" 
+                    id="btn-download-png-bottom"
+                    class="py-3 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 active:scale-98 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer">
+                <span class="material-symbols-outlined text-base text-indigo-700">image</span>
+                <span id="btn-download-png-text">Unduh Gambar (PNG)</span>
+            </button>
 
-        <!-- 3. Cetak Nota / Thermal Print -->
-        <button type="button" 
-                onclick="window.print()" 
-                class="py-3 px-3 bg-white hover:bg-slate-50 active:scale-98 text-slate-700 border border-slate-300 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer">
-            <span class="material-symbols-outlined text-base text-slate-500">print</span>
-            <span>Cetak Nota</span>
-        </button>
-    </div>
+            <!-- 3. Cetak Nota / Thermal Print -->
+            <button type="button" 
+                    onclick="window.print()" 
+                    class="py-3 px-3 bg-white hover:bg-slate-50 active:scale-98 text-slate-700 border border-slate-300 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer">
+                <span class="material-symbols-outlined text-base text-slate-500">print</span>
+                <span>Cetak Nota</span>
+            </button>
+        </div>
+    @else
+        <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-2.5 text-amber-900 text-xs print:hidden">
+            <span class="material-symbols-outlined text-amber-600 text-lg shrink-0 mt-0.5">lock</span>
+            <div>
+                <p class="font-bold text-amber-950">Cetak &amp; Unduh Nota Belum Tersedia</p>
+                <p class="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                    Tombol <strong>Cetak Nota</strong>, <strong>Unduh PDF</strong>, dan <strong>Unduh PNG</strong> akan otomatis aktif setelah status pesanan ini <strong>Selesai</strong>.
+                </p>
+            </div>
+        </div>
+    @endif
 
     <!-- Tombol Aksi Hubungi Penjual & Navigasi (Khusus Pelanggan vs Owner) -->
     <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 print:hidden">
@@ -433,117 +448,500 @@
 @endpush
 
 @push('scripts')
-<!-- Library html2pdf.bundle.min.js lokal untuk generate & download PDF instan tanpa dependensi internet -->
+<!-- Library html2pdf.bundle.min.js lokal (hanya pakai engine jsPDF via .from(canvas, 'canvas') — bebas crash oklch Tailwind v4) -->
 <script src="{{ asset('js/html2pdf.bundle.min.js') }}"></script>
 <script>
-    /**
-     * Unduh Nota Digital dalam format Dokumen PDF Resmi A4
-     * Menggunakan elemen asli yang sudah ter-render sempurna tanpa pemotongan margin di desktop maupun mobile
-     */
-    function downloadReceiptPdf() {
-        const receipt = document.getElementById('printable-receipt');
-        if (!receipt) {
-            window.print();
-            return;
+    @php
+        $receiptItemsPayload = $order->orderItems->map(function ($item) {
+            return [
+                'nama_produk' => (string) $item->nama_produk,
+                'jumlah' => (int) $item->jumlah,
+                'harga_satuan' => (int) $item->harga_satuan,
+                'subtotal' => (int) $item->subtotal,
+            ];
+        })->values()->all();
+
+        $receiptPickupDeadlineText = null;
+        if (!$isPosOrder && $order->metode_pemenuhan === 'ambil_sendiri') {
+            $deadlineCarbon = $order->batas_pengambilan
+                ?? ($order->payment?->waktu_verifikasi ? $order->payment->waktu_verifikasi->copy()->addHours(24) : $order->created_at?->copy()->addHours(24));
+            $receiptPickupDeadlineText = $deadlineCarbon ? ($deadlineCarbon->translatedFormat('d F Y, H:i') . ' WIB') : null;
         }
 
+        $receiptPayload = [
+            'kode' => (string) ($order->kode ?? 'Pesanan'),
+            'id' => (int) ($order->id ?? 0),
+            'store_name' => (string) ($sellerStoreName ?? 'KOPI TIGA TITIK MOJOKERTO'),
+            'store_address' => (string) ($sellerStoreAddress ?? 'Jl. Kuwung, Mergelo, Kec. Magersari, Kota Mojokerto'),
+            'store_wa' => (string) ($sellerWaDisplay ?? '0857-1088-5120'),
+            'created_at' => (string) ($order->created_at ? $order->created_at->translatedFormat('d M Y, H:i') . ' WIB' : now()->translatedFormat('d M Y, H:i') . ' WIB'),
+            'status_label' => (string) $notaStatusLabel,
+            'is_paid' => (bool) $isPaidNota,
+            'is_cancelled' => (bool) $isCancelledNota,
+            'is_pos' => (bool) $isPosOrder,
+            'ref_text' => (string) ($isPosOrder
+                ? ('Ref: ' . $order->kode . ' • POS Kasir Offline')
+                : ('Ref: ' . ($order->payment?->referensi_provider ?? $order->kode) . ' • QRIS')),
+            'verified_at' => (string) ($isPaidNota
+                ? ($order->payment?->waktu_verifikasi ? $order->payment->waktu_verifikasi->translatedFormat('d M Y, H:i') . ' WIB' : ($order->created_at ? $order->created_at->translatedFormat('d M Y, H:i') . ' WIB' : 'Otomatis'))
+                : ($isCancelledNota ? 'Belum Dibayar / Dibatalkan' : ($order->expires_at ? $order->expires_at->translatedFormat('d M Y, H:i') . ' WIB' : 'Menunggu Verifikasi'))),
+            'customer_name' => (string) ($order->nama_pelanggan ?? $order->nama_penerima ?? 'Pelanggan Lapak'),
+            'customer_phone' => (string) ($order->telepon ?? ($isPosOrder ? 'Pembelian Langsung di Lapak' : '-')),
+            'catatan' => (string) ($order->catatan ?? ''),
+            'metode_pemenuhan' => (string) ($isPosOrder ? 'pos' : ($order->metode_pemenuhan ?? 'delivery')),
+            'fulfillment_title' => (string) ($isPosOrder
+                ? 'Transaksi Langsung di Lapak (POS)'
+                : ($order->metode_pemenuhan === 'ambil_sendiri' ? 'Ambil Sendiri di Lapak (Bebas Ongkir)' : 'Pengantaran Kurir Toko (Delivery)')),
+            'fulfillment_detail' => (string) ($isPosOrder
+                ? (($order->nama_lokasi_asal ?? ($lokasiAktif->nama_lokasi ?? 'Lapak Kopi Tiga Titik')) . (($order->alamat_lokasi_asal ?? ($lokasiAktif->alamat ?? null)) ? ' — ' . ($order->alamat_lokasi_asal ?? $lokasiAktif->alamat) : ''))
+                : ($order->metode_pemenuhan === 'ambil_sendiri'
+                    ? (($order->nama_lokasi_asal ?? 'Lapak Jl. Kuwung') . ' (' . ($order->alamat_lokasi_asal ?? 'Jl. Kuwung, Magersari, Mojokerto') . ')')
+                    : ($order->alamat ?? '-'))),
+            'pickup_deadline' => $receiptPickupDeadlineText,
+            'courier_info' => (!$isPosOrder && $order->metode_pemenuhan !== 'ambil_sendiri')
+                ? ('Kurir: ' . ($order->courier ? $order->courier->name : 'Kurir Resmi Kopi Tiga Titik') . ($order->jarak_pengiriman ? ' • Jarak: ' . $order->jarak_pengiriman . ' km' : ''))
+                : null,
+            'items' => $receiptItemsPayload,
+            'subtotal' => (int) ($order->subtotal ?? 0),
+            'ongkir' => (int) ($order->ongkir ?? 0),
+            'total' => (int) ($order->total ?? 0),
+        ];
+    @endphp
+    const RECEIPT_DATA = @json($receiptPayload);
+
+    function formatNotaRupiah(amount) {
+        return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+        if (!words.length) return [];
+        const lines = [];
+        let current = words[0];
+        for (let i = 1; i < words.length; i++) {
+            const next = current + ' ' + words[i];
+            if (ctx.measureText(next).width <= maxWidth) {
+                current = next;
+            } else {
+                lines.push(current);
+                current = words[i];
+            }
+        }
+        lines.push(current);
+        return lines;
+    }
+
+    /**
+     * Render Nota Digital Resmi ke HTML5 Canvas 2D Resolusi Tinggi (100% bebas error oklch Tailwind v4 & bebas potong - R-06/TC-14)
+     */
+    function buildDigitalReceiptCanvas(data) {
+        const scale = 2;
+        const width = 640;
+        const padX = 36;
+        const innerW = width - (padX * 2);
+
+        // Hitung tinggi dinamis terlebih dahulu agar tidak pernah terpotong
+        const probe = document.createElement('canvas').getContext('2d');
+        probe.font = '12px sans-serif';
+        const addrLines = wrapCanvasLines(probe, data.store_address, innerW - 180);
+        const fulfillLines = wrapCanvasLines(probe, data.fulfillment_detail, innerW - 24);
+        const noteLines = data.catatan ? wrapCanvasLines(probe, 'Catatan: ' + data.catatan, innerW - 24) : [];
+        const items = Array.isArray(data.items) ? data.items : [];
+
+        const dynamicHeight =
+            40 + // top accent + padding
+            72 + (addrLines.length * 16) + // header toko
+            84 + // status pembayaran box
+            96 + (noteLines.length * 16) + // info pelanggan
+            84 + (fulfillLines.length * 16) + (data.pickup_deadline ? 34 : 0) + (data.courier_info ? 20 : 0) + // metode pemenuhan
+            58 + (items.length * 42) + // tabel produk
+            126 + // ringkasan biaya
+            76; // footer resmi
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width * scale;
+        canvas.height = dynamicHeight * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        const drawRoundRect = (x, y, w, h, r, fill, stroke = null) => {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+            if (fill) {
+                ctx.fillStyle = fill;
+                ctx.fill();
+            }
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        };
+
+        const drawDivider = (posY, dashed = true) => {
+            ctx.save();
+            if (dashed) ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padX, posY);
+            ctx.lineTo(width - padX, posY);
+            ctx.stroke();
+            ctx.restore();
+        };
+
+        // Latar belakang putih bersih
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, dynamicHeight);
+
+        // Garis aksen biru navy di bagian atas
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(0, 0, width, 10);
+
+        // 1. Header Toko & Nomor Nota
+        let y = 36;
+        drawRoundRect(padX, y - 6, 44, 44, 10, '#1e3a8a');
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('KTT', padX + 22, y + 22);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 17px sans-serif';
+        ctx.fillText(String(data.store_name || 'KOPI TIGA TITIK MOJOKERTO').toUpperCase(), padX + 56, y + 10);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px sans-serif';
+        let addrY = y + 28;
+        addrLines.forEach(ln => {
+            ctx.fillText(ln, padX + 56, addrY);
+            addrY += 16;
+        });
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px monospace';
+        ctx.fillText('WhatsApp: ' + data.store_wa, padX + 56, addrY + 2);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('NOMOR NOTA RESMI', width - padX, y + 4);
+        ctx.fillStyle = '#1e3a8a';
+        ctx.font = 'bold 15px monospace';
+        ctx.fillText('#' + data.kode, width - padX, y + 24);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(data.created_at, width - padX, y + 42);
+
+        y = Math.max(addrY + 20, y + 60);
+        drawDivider(y, false);
+        y += 18;
+
+        // 2. Box Status Pembayaran
+        const statusColor = data.is_paid ? '#059669' : (data.is_cancelled ? '#e11d48' : '#d97706');
+        const statusBg = data.is_paid ? '#ecfdf5' : (data.is_cancelled ? '#fff1f2' : '#fffbeb');
+        drawRoundRect(padX, y, innerW, 64, 14, '#f8fafc', '#e2e8f0');
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('Status Pembayaran:', padX + 16, y + 24);
+
+        ctx.font = 'bold 11px sans-serif';
+        const badgeText = data.status_label;
+        const badgeW = ctx.measureText(badgeText).width + 18;
+        drawRoundRect(padX + 138, y + 10, badgeW, 20, 6, statusColor);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(badgeText, padX + 147, y + 24);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px monospace';
+        const refTrunc = data.ref_text.length > 52 ? data.ref_text.slice(0, 52) + '...' : data.ref_text;
+        ctx.fillText(refTrunc, padX + 16, y + 48);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(data.is_paid ? 'Waktu Verifikasi:' : 'Keterangan Waktu:', width - padX - 16, y + 24);
+        ctx.fillStyle = statusColor;
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(data.verified_at, width - padX - 16, y + 44);
+
+        y += 80;
+
+        // 3. Info Pelanggan
+        const custBoxH = 68 + (noteLines.length * 16);
+        drawRoundRect(padX, y, innerW, custBoxH, 14, '#ffffff', '#e2e8f0');
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('PELANGGAN / PENERIMA', padX + 14, y + 20);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(data.customer_name, padX + 14, y + 40);
+        ctx.fillStyle = '#475569';
+        ctx.font = '12px monospace';
+        ctx.fillText(data.customer_phone, padX + 14, y + 57);
+        if (noteLines.length) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = 'italic 11px sans-serif';
+            let ny = y + 74;
+            noteLines.forEach(ln => {
+                ctx.fillText(ln, padX + 14, ny);
+                ny += 16;
+            });
+        }
+        y += custBoxH + 14;
+
+        // 4. Info Metode Pemenuhan
+        const fulfillBoxH = 56 + (fulfillLines.length * 16) + (data.pickup_deadline ? 34 : 0) + (data.courier_info ? 20 : 0);
+        drawRoundRect(padX, y, innerW, fulfillBoxH, 14, '#ffffff', '#e2e8f0');
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('METODE PEMENUHAN', padX + 14, y + 20);
+        ctx.fillStyle = '#1e3a8a';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(data.fulfillment_title, padX + 14, y + 39);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '12px sans-serif';
+        let fy = y + 56;
+        fulfillLines.forEach(ln => {
+            ctx.fillText(ln, padX + 14, fy);
+            fy += 16;
+        });
+        if (data.courier_info) {
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText(data.courier_info, padX + 14, fy + 4);
+            fy += 20;
+        }
+        if (data.pickup_deadline) {
+            drawRoundRect(padX + 14, fy + 2, innerW - 28, 26, 8, '#fffbeb', '#fde68a');
+            ctx.fillStyle = '#92400e';
+            ctx.font = 'bold 11px monospace';
+            ctx.fillText('Batas Pengambilan (Maks 24 Jam): ' + data.pickup_deadline, padX + 24, fy + 19);
+        }
+        y += fulfillBoxH + 18;
+
+        // 5. Tabel Rincian Pesanan Kopi
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('RINCIAN PESANAN KOPI (250ML)', padX, y);
+        y += 10;
+
+        const tableH = 34 + (items.length * 42);
+        drawRoundRect(padX, y, innerW, tableH, 14, '#ffffff', '#e2e8f0');
+        drawRoundRect(padX + 1, y + 1, innerW - 2, 32, 12, '#f8fafc');
+
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('MENU KOPI', padX + 14, y + 21);
+        ctx.textAlign = 'center';
+        ctx.fillText('QTY', padX + 315, y + 21);
+        ctx.textAlign = 'right';
+        ctx.fillText('HARGA', padX + 440, y + 21);
+        ctx.fillText('SUBTOTAL', width - padX - 14, y + 21);
+
+        let iy = y + 34;
+        items.forEach((item, idx) => {
+            if (idx > 0) {
+                ctx.strokeStyle = '#f1f5f9';
+                ctx.beginPath();
+                ctx.moveTo(padX + 12, iy);
+                ctx.lineTo(width - padX - 12, iy);
+                ctx.stroke();
+            }
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillText(item.nama_produk, padX + 14, iy + 18);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '10px sans-serif';
+            ctx.fillText('Botol Segar 250ml', padX + 14, iy + 33);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillText(String(item.jumlah), padX + 315, iy + 24);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#475569';
+            ctx.font = '12px monospace';
+            ctx.fillText(formatNotaRupiah(item.harga_satuan), padX + 440, iy + 24);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(formatNotaRupiah(item.subtotal), width - padX - 14, iy + 24);
+            iy += 42;
+        });
+
+        y += tableH + 18;
+
+        // 6. Rincian Biaya & Total
+        drawRoundRect(padX, y, innerW, 102, 14, '#f8fafc', '#e2e8f0');
+        const drawCostRow = (label, value, rowY, isTotal = false, color = '#0f172a') => {
+            ctx.textAlign = 'left';
+            ctx.fillStyle = isTotal ? '#0f172a' : '#475569';
+            ctx.font = (isTotal ? 'bold 14px ' : '12px ') + 'sans-serif';
+            ctx.fillText(label, padX + 16, rowY);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = color;
+            ctx.font = (isTotal ? 'bold 16px ' : 'bold 12px ') + 'monospace';
+            ctx.fillText(value, width - padX - 16, rowY);
+        };
+
+        drawCostRow('Subtotal Produk', formatNotaRupiah(data.subtotal), y + 26);
+        drawCostRow(
+            'Ongkos Kirim',
+            data.ongkir === 0 ? 'Bebas Ongkir (Rp 0)' : formatNotaRupiah(data.ongkir),
+            y + 48,
+            false,
+            data.ongkir === 0 ? '#047857' : '#0f172a'
+        );
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(padX + 16, y + 62);
+        ctx.lineTo(width - padX - 16, y + 62);
+        ctx.stroke();
+        drawCostRow('Total Pembayaran', formatNotaRupiah(data.total), y + 86, true, '#1e3a8a');
+
+        y += 120;
+        drawDivider(y, true);
+        y += 22;
+
+        // 7. Footer Resmi
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText('ID Transaksi: ' + data.kode + '-' + data.id, padX, y);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('Kopi Tiga Titik Mojokerto • Dokumen Digital Sah (Simpan di chiller 5-7 hari)', padX, y + 16);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#059669';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText('AUTHENTICATED RECEIPT', width - padX, y + 8);
+
+        return canvas;
+    }
+
+    /**
+     * Unduh Nota Digital langsung sebagai Dokumen PDF (1 halaman penuh tanpa dialog print - R-06/TC-14)
+     */
+    function downloadReceiptPdf() {
         const btnNav = document.getElementById('btn-download-pdf-nav');
         const btnBottom = document.getElementById('btn-download-pdf-bottom');
         const textBottom = document.getElementById('btn-download-text-bottom');
 
-        // Tampilkan indikator proses unduh
         if (btnNav) btnNav.disabled = true;
         if (btnBottom) btnBottom.disabled = true;
         if (textBottom) textBottom.textContent = 'Membuat Dokumen PDF...';
 
-        // Sembunyikan elemen blur dekoratif sementara agar tidak menimbulkan glitch visual pada canvas
-        const blurDecorations = receipt.querySelectorAll('.blur-2xl');
-        blurDecorations.forEach(el => el.style.display = 'none');
-
-        const orderKode = "{{ $order->kode ?? 'Pesanan' }}";
-        const filename = 'Nota-Kopi-Tiga-Titik-' + orderKode + '.pdf';
-
-        const opt = {
-            margin: [8, 8, 8, 8],
-            filename: filename,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { 
-                scale: 2, 
-                useCORS: true, 
-                logging: false
-            },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
+        const filename = 'Nota-Kopi-Tiga-Titik-' + (RECEIPT_DATA.kode || 'Pesanan') + '.pdf';
 
         const cleanupAndReset = () => {
-            blurDecorations.forEach(el => el.style.display = '');
             if (btnNav) btnNav.disabled = false;
             if (btnBottom) btnBottom.disabled = false;
             if (textBottom) textBottom.textContent = 'Unduh File PDF';
         };
 
-        if (typeof html2pdf !== 'undefined') {
-            html2pdf().set(opt).from(receipt).save().then(() => {
-                cleanupAndReset();
-            }).catch(err => {
-                console.error('PDF export error:', err);
+        try {
+            const canvas = buildDigitalReceiptCanvas(RECEIPT_DATA);
+            if (typeof html2pdf === 'undefined') {
                 cleanupAndReset();
                 window.print();
-            });
-        } else {
+                return;
+            }
+
+            const marginMm = 10;
+            const pageWidthMm = 210;
+            const contentWidthMm = pageWidthMm - (marginMm * 2);
+            const contentHeightMm = (canvas.height / canvas.width) * contentWidthMm;
+            const pageHeightMm = Math.max(297, Math.ceil(contentHeightMm + (marginMm * 2)) + 2);
+
+            html2pdf()
+                .set({
+                    margin: marginMm,
+                    filename: filename,
+                    enableLinks: false,
+                    image: { type: 'png', quality: 1 },
+                    jsPDF: { unit: 'mm', format: [pageWidthMm, pageHeightMm], orientation: 'portrait' }
+                })
+                .setPageSize()
+                .from(canvas, 'canvas')
+                .toPdf()
+                .save()
+                .then(() => cleanupAndReset())
+                .catch(err => {
+                    console.error('PDF export error:', err);
+                    cleanupAndReset();
+                    window.print();
+                });
+        } catch (err) {
+            console.error('PDF build error:', err);
             cleanupAndReset();
             window.print();
         }
     }
 
     /**
-     * Unduh Nota Digital dalam format Gambar PNG Jernih (Sangat cocok untuk mobile / share ke WhatsApp)
+     * Unduh Nota Digital langsung sebagai Gambar PNG Jernih tanpa loncat scroll (R-06/TC-14)
      */
     function downloadReceiptPng() {
         const btnPng = document.getElementById('btn-download-png-bottom');
         const textPng = document.getElementById('btn-download-png-text');
-        const receipt = document.getElementById('printable-receipt');
-
-        if (!receipt) return;
 
         if (btnPng) btnPng.disabled = true;
-        if (textPng) textPng.textContent = 'Membuat Gambar...';
+        if (textPng) textPng.textContent = 'Menyimpan PNG...';
 
-        // Sembunyikan elemen blur dekoratif sementara
-        const blurDecorations = receipt.querySelectorAll('.blur-2xl');
-        blurDecorations.forEach(el => el.style.display = 'none');
+        try {
+            const canvas = buildDigitalReceiptCanvas(RECEIPT_DATA);
+            const filename = 'Nota-Kopi-Tiga-Titik-' + (RECEIPT_DATA.kode || 'Pesanan') + '.png';
 
-        const opt = {
-            margin: [0, 0, 0, 0],
-            html2canvas: { 
-                scale: 2, 
-                useCORS: true, 
-                logging: false
-            }
-        };
-
-        const cleanupPng = () => {
-            blurDecorations.forEach(el => el.style.display = '');
-            if (btnPng) btnPng.disabled = false;
-            if (textPng) textPng.textContent = 'Unduh Gambar (PNG)';
-        };
-
-        if (typeof html2pdf !== 'undefined') {
-            html2pdf().set(opt).from(receipt).toCanvas().get('canvas').then(canvas => {
-                const dataUrl = canvas.toDataURL('image/png');
+            const triggerDownload = (url, revoke = false) => {
                 const a = document.createElement('a');
-                a.download = 'Nota-Kopi-Tiga-Titik-{{ $order->kode ?? 'Pesanan' }}.png';
-                a.href = dataUrl;
+                a.download = filename;
+                a.href = url;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
-                cleanupPng();
-            }).catch(err => {
-                console.error('PNG export error:', err);
-                cleanupPng();
-            });
-        } else {
-            cleanupPng();
+                if (revoke) setTimeout(() => URL.revokeObjectURL(url), 1000);
+            };
+
+            if (canvas.toBlob) {
+                canvas.toBlob((blob) => {
+                    if (blob) {
+                        triggerDownload(URL.createObjectURL(blob), true);
+                    } else {
+                        triggerDownload(canvas.toDataURL('image/png'));
+                    }
+                    if (btnPng) btnPng.disabled = false;
+                    if (textPng) textPng.textContent = 'Unduh Gambar (PNG)';
+                }, 'image/png');
+            } else {
+                triggerDownload(canvas.toDataURL('image/png'));
+                if (btnPng) btnPng.disabled = false;
+                if (textPng) textPng.textContent = 'Unduh Gambar (PNG)';
+            }
+        } catch (err) {
+            console.error('PNG export error:', err);
+            if (btnPng) btnPng.disabled = false;
+            if (textPng) textPng.textContent = 'Unduh Gambar (PNG)';
         }
     }
 </script>

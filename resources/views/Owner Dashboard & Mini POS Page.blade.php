@@ -904,21 +904,30 @@
                         </div>
                     </div>
 
-                    <!-- Tombol Cetak & Unduh Nota Pesanan -->
-                    <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <button type="button" onclick="printOwnerOrderReceipt()" class="w-full py-2.5 px-3 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
-                            <span class="material-symbols-outlined text-base">print</span>
-                            <span>Cetak Nota</span>
-                        </button>
-                        <button type="button" id="btnDetailDownloadPdf" onclick="downloadOwnerOrderPdf()" class="w-full py-2.5 px-3 bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center justify-center gap-1.5">
-                            <span class="material-symbols-outlined text-base text-rose-600">picture_as_pdf</span>
-                            <span id="btnDetailDownloadPdfText">Unduh PDF</span>
-                        </button>
-                        <button type="button" onclick="downloadOwnerOrderPng()" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
-                            <span class="material-symbols-outlined text-base">download</span>
-                            <span>Unduh PNG</span>
-                        </button>
-                    </div>
+                    <!-- Tombol Cetak & Unduh Nota Pesanan (Aktif saat Status Selesai - TC-14 & TC-25) -->
+                    ${d.status === 'selesai' ? `
+                        <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <button type="button" onclick="printOwnerOrderReceipt()" class="w-full py-2.5 px-3 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
+                                <span class="material-symbols-outlined text-base">print</span>
+                                <span>Cetak Nota</span>
+                            </button>
+                            <button type="button" id="btnDetailDownloadPdf" onclick="downloadOwnerOrderPdf()" class="w-full py-2.5 px-3 bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center justify-center gap-1.5">
+                                <span class="material-symbols-outlined text-base text-rose-600">picture_as_pdf</span>
+                                <span id="btnDetailDownloadPdfText">Unduh PDF</span>
+                            </button>
+                            <button type="button" onclick="downloadOwnerOrderPng()" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
+                                <span class="material-symbols-outlined text-base">download</span>
+                                <span>Unduh PNG</span>
+                            </button>
+                        </div>
+                    ` : `
+                        <div class="pt-3 border-t border-slate-100">
+                            <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-[11px] text-slate-500 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-base text-slate-400 shrink-0">lock</span>
+                                <span>Tombol <strong>Cetak / Unduh Nota</strong> akan aktif otomatis setelah status pesanan <strong>Selesai</strong>.</span>
+                            </div>
+                        </div>
+                    `}
                 `;
             })
             .catch(err => {
@@ -1131,7 +1140,7 @@
         if (!currentDetailOrder) return;
         const btn = document.getElementById('btnDetailDownloadPdf');
         const btnText = document.getElementById('btnDetailDownloadPdfText');
-        const { canvas, kode, width, height } = buildOwnerOrderReceiptCanvas(currentDetailOrder);
+        const { canvas, kode } = buildOwnerOrderReceiptCanvas(currentDetailOrder);
 
         if (typeof html2pdf === 'undefined') {
             downloadOwnerOrderPng();
@@ -1141,31 +1150,28 @@
         if (btn) btn.disabled = true;
         if (btnText) btnText.textContent = 'Membuat PDF...';
 
-        const wrapper = document.createElement('div');
-        wrapper.style.width = width + 'px';
-        wrapper.style.background = '#ffffff';
-        wrapper.style.padding = '0';
-        wrapper.style.margin = '0';
+        // Langsung konversi Canvas ke jsPDF tanpa html2canvas (1 halaman penuh, bebas oklch crash & bebas potong - TC-25)
+        const marginMm = 5;
+        const pageWidthMm = 120;
+        const contentWidthMm = pageWidthMm - (marginMm * 2);
+        const contentHeightMm = (canvas.height / canvas.width) * contentWidthMm;
+        const pageHeightMm = Math.ceil(contentHeightMm + (marginMm * 2)) + 2;
 
-        const img = document.createElement('img');
-        img.src = canvas.toDataURL('image/png');
-        img.style.width = width + 'px';
-        img.style.height = height + 'px';
-        img.style.display = 'block';
-        wrapper.appendChild(img);
-
-        const pdfWidthMm = 110;
-        const pdfHeightMm = Math.ceil((height / width) * pdfWidthMm) + 8;
-
-        const opt = {
-            margin:      [4, 4, 4, 4],
-            filename:    `Nota-${kode}.pdf`,
-            image:       { type: 'png', quality: 1 },
-            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-            jsPDF:       { unit: 'mm', format: [pdfWidthMm + 8, pdfHeightMm], orientation: 'portrait' }
-        };
-
-        html2pdf().set(opt).from(wrapper).save()
+        html2pdf()
+            .set({
+                margin: marginMm,
+                filename: `Nota-${kode}.pdf`,
+                enableLinks: false,
+                image: { type: 'png', quality: 1 },
+                jsPDF: { unit: 'mm', format: [pageWidthMm, pageHeightMm], orientation: 'portrait' }
+            })
+            .setPageSize()
+            .from(canvas, 'canvas')
+            .toPdf()
+            .save()
+            .catch(() => {
+                downloadOwnerOrderPng();
+            })
             .finally(() => {
                 if (btn) btn.disabled = false;
                 if (btnText) btnText.textContent = 'Unduh PDF';

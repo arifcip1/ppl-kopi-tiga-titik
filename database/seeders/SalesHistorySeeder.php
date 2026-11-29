@@ -23,9 +23,9 @@ class SalesHistorySeeder extends Seeder
         // Jika ada role tertentu untuk pelanggan, bisa ditambahkan where('role', 'pelanggan')
         $users = User::where('role', 'pelanggan')->get(); 
 
-        // Periode 2 bulan terakhir sampai hari ini
+        // Periode 2 bulan terakhir sampai kemarin agar kode pesanan pertama hari ini selalu mulai dari 0001 (TC-14)
         $startDate = Carbon::today()->subMonths(2);
-        $endDate = Carbon::today();
+        $endDate = Carbon::yesterday();
 
         // Pola penjualan
         $salesPatterns = [
@@ -44,9 +44,9 @@ class SalesHistorySeeder extends Seeder
             // Pilih satu user secara acak dari database
             $randomUser = $users->random();
 
-            // 1. Buat Nota Utama (Orders)
+            // 1. Buat Nota Utama (Orders) dengan nomor urut harian mulai 0001
             $order = Order::create([
-                'kode' => 'KTT-' . $date->format('Ymd') . '-' . str_pad($day, 4, '0', STR_PAD_LEFT),
+                'kode' => 'KTT-' . $date->format('Ymd') . '-0001',
                 'sumber_transaksi' => $sumberTransaksi,
                 'metode_pemenuhan' => $sumberTransaksi === 'online' ? 'pengiriman' : null,
                 'status' => 'selesai',

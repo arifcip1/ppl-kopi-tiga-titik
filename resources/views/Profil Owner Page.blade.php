@@ -29,9 +29,13 @@
 
             <!-- Profil Singkat Card -->
             <div class="relative p-6 bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden flex flex-col items-center">
-                <div class="w-20 h-20 bg-blue-900 rounded-full flex items-center justify-center text-white text-3xl font-extrabold ring-4 ring-blue-50 shadow-md mb-3">
-                    {{ $ownerInitial }}
-                </div>
+                @if(!empty($authAvatarUrl))
+                    <img src="{{ $authAvatarUrl }}" alt="Foto Profil {{ $ownerName }}" class="w-20 h-20 rounded-full object-cover ring-4 ring-blue-50 shadow-md mb-3 border border-blue-200" />
+                @else
+                    <div class="w-20 h-20 bg-blue-900 rounded-full flex items-center justify-center text-white text-3xl font-extrabold ring-4 ring-blue-50 shadow-md mb-3">
+                        {{ $ownerInitial }}
+                    </div>
+                @endif
                 <h2 class="text-base md:text-lg font-bold text-slate-900 font-['Plus_Jakarta_Sans']">{{ $ownerName }}</h2>
 
                 <div class="mt-2 px-3 py-1 bg-slate-50 rounded-full border border-slate-200 flex items-center gap-2">
@@ -40,6 +44,11 @@
                     <button type="button" id="copyEmail" aria-label="Salin email" class="p-0.5 rounded text-slate-400 hover:text-blue-900 transition-colors cursor-pointer" title="Salin Email">
                         <span class="material-symbols-outlined text-sm">content_copy</span>
                     </button>
+                </div>
+
+                <div class="mt-1.5 text-xs text-slate-500 font-mono flex items-center gap-1">
+                    <span class="material-symbols-outlined text-slate-400 text-sm">call</span>
+                    <span>{{ $ownerUser?->telepon ?: 'Nomor HP belum diisi' }}</span>
                 </div>
 
                 <div class="w-full my-4 border-t border-slate-100"></div>
@@ -121,30 +130,75 @@
                 </div>
             </div>
 
-            <form action="{{ route('owner.profil.update') }}" method="POST" class="flex flex-col gap-4">
+            <form action="{{ route('owner.profil.update') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4">
                 @csrf
                 @method('PUT')
 
-                <!-- Nama Lengkap -->
-                <div class="flex flex-col gap-1.5">
-                    <label for="name" class="text-xs font-bold text-slate-700">Nama Lengkap Owner</label>
-                    <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">person</span>
-                        <input id="name" name="name" type="text" value="{{ old('name', $ownerName) }}" required
-                               class="w-full py-2.5 pl-10 pr-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
+                <!-- Foto Profil Opsional + Hapus Foto (Sama dengan Profil Pelanggan - TC-06) -->
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        @if(!empty($authAvatarUrl))
+                            <img id="owner-avatar-preview" src="{{ $authAvatarUrl }}" alt="Foto Profil Owner" class="w-12 h-12 rounded-full object-cover border border-blue-200 shrink-0" />
+                        @else
+                            <div id="owner-avatar-initial" class="w-12 h-12 rounded-full bg-blue-900 text-white text-lg font-extrabold flex items-center justify-center shrink-0">
+                                {{ $ownerInitial }}
+                            </div>
+                            <img id="owner-avatar-preview" src="" alt="Preview" class="hidden w-12 h-12 rounded-full object-cover border border-blue-200 shrink-0" />
+                        @endif
+                        <div class="min-w-0">
+                            <label for="owner_foto_profil" class="text-xs font-bold text-slate-800 block">Foto Profil <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                            <p class="text-[10px] text-slate-500">JPG/PNG/WEBP maks. 2 MB. Jika kosong, tampil huruf inisial depan.</p>
+                        </div>
                     </div>
-                    @error('name') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                        <label for="owner_foto_profil" class="px-3 py-1.5 bg-white hover:bg-blue-50 text-blue-900 border border-blue-200 rounded-xl text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm">photo_camera</span>
+                            <span>Pilih Foto</span>
+                        </label>
+                        <input id="owner_foto_profil" name="foto_profil" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="previewOwnerAvatar(this)" />
+                        @if(!empty($authAvatarUrl))
+                            <button type="button" onclick="document.getElementById('form-delete-owner-avatar').submit()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">delete</span>
+                                <span>Hapus Foto</span>
+                            </button>
+                        @endif
+                    </div>
+                </div>
+                @error('foto_profil') <p class="text-[11px] text-rose-600 -mt-2">{{ $message }}</p> @enderror
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <!-- Nama Lengkap -->
+                    <div class="flex flex-col gap-1.5">
+                        <label for="name" class="text-xs font-bold text-slate-700">Nama Lengkap Owner</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">person</span>
+                            <input id="name" name="name" type="text" value="{{ old('name', $ownerName) }}" required
+                                   class="w-full py-2.5 pl-10 pr-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
+                        </div>
+                        @error('name') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <!-- Nomor HP / WhatsApp -->
+                    <div class="flex flex-col gap-1.5">
+                        <label for="telepon" class="text-xs font-bold text-slate-700">Nomor HP / WhatsApp</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">call</span>
+                            <input id="telepon" name="telepon" type="text" value="{{ old('telepon', $ownerUser?->telepon) }}" placeholder="08xxxxxxxxxx"
+                                   class="w-full py-2.5 pl-10 pr-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
+                        </div>
+                        @error('telepon') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                    </div>
                 </div>
 
-                <!-- Email (Readonly) -->
+                <!-- Email (Editable, terisi otomatis data saat ini) -->
                 <div class="flex flex-col gap-1.5">
                     <label for="email" class="text-xs font-bold text-slate-700">Alamat Email Utama</label>
                     <div class="relative">
                         <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">mail</span>
-                        <input id="email" type="email" value="{{ $ownerEmail }}" readonly
-                               class="w-full py-2.5 pl-10 pr-3.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 cursor-not-allowed outline-none" />
+                        <input id="email" name="email" type="email" value="{{ old('email', $ownerEmail) }}" required
+                               class="w-full py-2.5 pl-10 pr-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
                     </div>
-                    <p class="text-[10px] text-slate-400">Alamat email terdaftar dikonfigurasi melalui sistem keamanan database.</p>
+                    @error('email') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
                 </div>
 
                 <!-- Kata Sandi Baru -->
@@ -196,6 +250,11 @@
                     </button>
                 </div>
             </form>
+
+            <form id="form-delete-owner-avatar" action="{{ route('owner.profil.avatar.delete') }}" method="POST" class="hidden">
+                @csrf
+                @method('DELETE')
+            </form>
         </div>
 
     </div>
@@ -204,6 +263,21 @@
 
 @push('scripts')
 <script>
+    function previewOwnerAvatar(input) {
+        if (!input.files || !input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const img = document.getElementById('owner-avatar-preview');
+            const init = document.getElementById('owner-avatar-initial');
+            if (img) {
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+            }
+            if (init) init.classList.add('hidden');
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
     // Toggle Password Visibility
     document.querySelectorAll('[data-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {

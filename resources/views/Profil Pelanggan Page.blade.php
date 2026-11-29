@@ -22,13 +22,16 @@
 @section('content')
 
     @php
-        $addressData = $savedAddress ?? [
+        $user = auth()->user();
+        $hasAddr = ($hasSavedAddress ?? false) && is_array($savedAddress ?? null);
+        $addressData = $hasAddr ? $savedAddress : [
             'label'   => 'Rumah / Kost',
-            'alamat'  => 'Jl. Hayam Wuruk No. 42, Mergelo, Kec. Magersari, Kota Mojokerto',
-            'patokan' => 'Pagar hitam depan apotek, seberang minimarket',
-            'lat'     => -7.472100,
-            'lng'     => 112.434000,
+            'alamat'  => '',
+            'patokan' => '',
+            'lat'     => \App\Http\Controllers\CustomerProfileController::DEFAULT_LAT,
+            'lng'     => \App\Http\Controllers\CustomerProfileController::DEFAULT_LNG,
         ];
+        $userInitial = strtoupper(substr($user->name ?? 'P', 0, 1));
     @endphp
 
     <!-- Notifikasi Flash Global Template PPL-24 -->
@@ -42,26 +45,36 @@
             <!-- Identitas User Card -->
             <div class="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col gap-4">
                 <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 rounded-full bg-blue-900 text-white text-2xl font-extrabold flex items-center justify-center font-['Plus_Jakarta_Sans'] shadow-md shrink-0">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'P', 0, 1)) }}
-                    </div>
+                    @if(!empty($authAvatarUrl))
+                        <img src="{{ $authAvatarUrl }}" alt="Foto Profil {{ $user->name }}" class="w-16 h-16 rounded-full object-cover ring-4 ring-blue-50 shadow-md shrink-0 border border-blue-200" />
+                    @else
+                        <div class="w-16 h-16 rounded-full bg-blue-900 text-white text-2xl font-extrabold flex items-center justify-center font-['Plus_Jakarta_Sans'] shadow-md shrink-0">
+                            {{ $userInitial }}
+                        </div>
+                    @endif
                     <div class="min-w-0 flex flex-col">
-                        <h2 class="text-base font-bold text-slate-900 font-['Plus_Jakarta_Sans'] leading-tight truncate">{{ auth()->user()->name ?? 'Pelanggan' }}</h2>
+                        <h2 class="text-base font-bold text-slate-900 font-['Plus_Jakarta_Sans'] leading-tight truncate">{{ $user->name ?? 'Pelanggan' }}</h2>
                         <span class="inline-block mt-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 font-semibold text-[11px] rounded-full border border-emerald-200 self-start">
                             Pelanggan Aktif
                         </span>
                         <div class="flex items-center gap-1.5 text-slate-500 text-xs mt-1.5">
                             <span class="material-symbols-outlined text-slate-400 text-sm">mail</span>
-                            <span class="truncate">{{ auth()->user()->email ?? '-' }}</span>
+                            <span class="truncate">{{ $user->email ?? '-' }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-slate-500 text-xs mt-0.5">
+                            <span class="material-symbols-outlined text-slate-400 text-sm">call</span>
+                            <span class="truncate font-mono">{{ $user->telepon ?: 'Nomor HP belum diisi' }}</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="h-px bg-slate-100"></div>
 
-                <div class="flex items-center gap-2 text-xs text-slate-600">
-                    <span class="material-symbols-outlined text-blue-900 text-base">verified_user</span>
-                    <span>Pelanggan Terdaftar Kopi Tiga Titik</span>
+                <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-blue-900 text-base">verified_user</span>
+                        <span>Pelanggan Terdaftar Kopi Tiga Titik</span>
+                    </div>
                 </div>
             </div>
 
@@ -90,9 +103,13 @@
                         <div class="w-9 h-9 bg-amber-100 text-amber-800 rounded-lg flex items-center justify-center shrink-0">
                             <span class="material-symbols-outlined text-lg">favorite</span>
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <div class="text-xs font-bold text-slate-800 font-['Plus_Jakarta_Sans']">Varian Favorit</div>
-                            <div class="text-[11px] text-amber-800 font-semibold">Titik Temu (Gula Aren)</div>
+                            @if(!empty($favoriteVariant))
+                                <div class="text-[11px] text-amber-800 font-semibold truncate">{{ $favoriteVariant }}</div>
+                            @else
+                                <div class="text-[11px] text-slate-400 font-medium">Belum ada pesanan selesai</div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -100,8 +117,108 @@
 
         </div>
 
-        <!-- Kolom Kanan: Alamat Pengiriman & Pengaturan Akun -->
+        <!-- Kolom Kanan: Edit Profil, Alamat Pengiriman & Pengaturan Akun -->
         <div class="lg:col-span-3 flex flex-col gap-4">
+
+            <!-- Form Edit Profil Pelanggan (Nama, Email, No. HP, Password Opsional, Foto Profil Opsional - TC-04) -->
+            <div class="p-5 md:p-6 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col gap-4">
+                <div class="pb-2.5 border-b border-slate-100 flex items-center gap-2.5">
+                    <div class="w-9 h-9 bg-blue-50 text-blue-900 rounded-xl flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-lg">manage_accounts</span>
+                    </div>
+                    <div>
+                        <h3 class="text-xs md:text-sm font-bold text-slate-900 font-['Plus_Jakarta_Sans']">Edit Profil Akun</h3>
+                        <p class="text-[10px] text-slate-500">Data terisi otomatis sesuai profilmu saat ini — ubah bagian yang diperlukan saja</p>
+                    </div>
+                </div>
+
+                <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
+                    @csrf
+                    @method('PUT')
+
+                    <!-- Foto Profil Opsional + Hapus Foto -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            @if(!empty($authAvatarUrl))
+                                <img id="profile-avatar-preview" src="{{ $authAvatarUrl }}" alt="Foto Profil" class="w-12 h-12 rounded-full object-cover border border-blue-200 shrink-0" />
+                            @else
+                                <div id="profile-avatar-initial" class="w-12 h-12 rounded-full bg-blue-900 text-white text-lg font-extrabold flex items-center justify-center shrink-0">
+                                    {{ $userInitial }}
+                                </div>
+                                <img id="profile-avatar-preview" src="" alt="Preview" class="hidden w-12 h-12 rounded-full object-cover border border-blue-200 shrink-0" />
+                            @endif
+                            <div class="min-w-0">
+                                <label for="foto_profil" class="text-xs font-bold text-slate-800 block">Foto Profil <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                                <p class="text-[10px] text-slate-500">JPG/PNG/WEBP maks. 2 MB. Jika kosong, tampil huruf inisial depan.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                            <label for="foto_profil" class="px-3 py-1.5 bg-white hover:bg-blue-50 text-blue-900 border border-blue-200 rounded-xl text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">photo_camera</span>
+                                <span>Pilih Foto</span>
+                            </label>
+                            <input id="foto_profil" name="foto_profil" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="previewProfileAvatar(this)" />
+                            @if(!empty($authAvatarUrl))
+                                <button type="button" onclick="document.getElementById('form-delete-customer-avatar').submit()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-sm">delete</span>
+                                    <span>Hapus Foto</span>
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+                    @error('foto_profil') <p class="text-[11px] text-rose-600 -mt-2">{{ $message }}</p> @enderror
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="flex flex-col gap-1">
+                            <label for="edit_name" class="text-xs font-bold text-slate-700">Nama Lengkap</label>
+                            <input id="edit_name" name="name" type="text" value="{{ old('name', $user->name) }}" required
+                                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
+                            @error('name') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="flex flex-col gap-1">
+                            <label for="edit_telepon" class="text-xs font-bold text-slate-700">Nomor HP / WhatsApp</label>
+                            <input id="edit_telepon" name="telepon" type="text" value="{{ old('telepon', $user->telepon) }}" placeholder="08xxxxxxxxxx"
+                                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
+                            @error('telepon') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label for="edit_email" class="text-xs font-bold text-slate-700">Alamat Email</label>
+                        <input id="edit_email" name="email" type="email" value="{{ old('email', $user->email) }}" required
+                               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
+                        @error('email') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="flex flex-col gap-1">
+                            <label for="edit_password" class="text-xs font-bold text-slate-700">Kata Sandi Baru <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                            <input id="edit_password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Kosongkan jika tidak diubah"
+                                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
+                            @error('password') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="flex flex-col gap-1">
+                            <label for="edit_password_confirmation" class="text-xs font-bold text-slate-700">Konfirmasi Kata Sandi Baru</label>
+                            <input id="edit_password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi baru"
+                                   class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-blue-900 focus:bg-white transition-colors" />
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-end">
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer">
+                            <span class="material-symbols-outlined text-base">save</span>
+                            <span>Simpan Perubahan Profil</span>
+                        </button>
+                    </div>
+                </form>
+
+                <form id="form-delete-customer-avatar" action="{{ route('profile.avatar.delete') }}" method="POST" class="hidden">
+                    @csrf
+                    @method('DELETE')
+                </form>
+            </div>
 
             <!-- Alamat Pengiriman Utama Card -->
             <div class="p-5 md:p-6 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col gap-3.5">
@@ -115,41 +232,53 @@
                             <p class="text-[10px] text-slate-500">Digunakan otomatis sebagai titik default kurir saat checkout</p>
                         </div>
                     </div>
-                    <span class="px-2 py-0.5 bg-blue-100 text-blue-900 text-[10px] font-bold rounded-md">UTAMA</span>
+                    @if($hasAddr)
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-900 text-[10px] font-bold rounded-md">UTAMA</span>
+                    @else
+                        <span class="px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] font-bold rounded-md">BELUM DIATUR</span>
+                    @endif
                 </div>
 
-                <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col gap-1.5">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-xs font-bold text-slate-900 font-['Plus_Jakarta_Sans']">{{ $addressData['label'] }}</span>
-                        <span class="text-[11px] text-slate-500 font-medium">{{ auth()->user()->name ?? 'Penerima' }}</span>
-                    </div>
-                    <p class="text-xs text-slate-700 leading-relaxed">
-                        {{ $addressData['alamat'] }}
-                    </p>
-                    @if(!empty($addressData['patokan']))
-                        <div class="pt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
-                            <span class="material-symbols-outlined text-xs text-slate-400">near_me</span>
-                            <span>Patokan: {{ $addressData['patokan'] }}</span>
+                @if($hasAddr)
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="text-xs font-bold text-slate-900 font-['Plus_Jakarta_Sans']">{{ $addressData['label'] }}</span>
+                            <span class="text-[11px] text-slate-500 font-medium">{{ $user->name ?? 'Penerima' }}</span>
                         </div>
-                    @endif
-                    <div class="pt-1.5 mt-1 border-t border-slate-200/70 flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-[10px] font-mono text-slate-500 flex items-center gap-1">
-                            <span class="material-symbols-outlined text-xs text-emerald-600">my_location</span>
-                            <span>Koordinat: {{ number_format((float) $addressData['lat'], 6) }}, {{ number_format((float) $addressData['lng'], 6) }}</span>
-                        </span>
-                        <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[9px] font-bold">
-                            Area Kota Mojokerto
-                        </span>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            {{ $addressData['alamat'] }}
+                        </p>
+                        @if(!empty($addressData['patokan']))
+                            <div class="pt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
+                                <span class="material-symbols-outlined text-xs text-slate-400">near_me</span>
+                                <span>Patokan: {{ $addressData['patokan'] }}</span>
+                            </div>
+                        @endif
+                        <div class="pt-1.5 mt-1 border-t border-slate-200/70 flex items-center justify-between gap-2 flex-wrap">
+                            <span class="text-[10px] font-mono text-slate-500 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-xs text-emerald-600">my_location</span>
+                                <span>Koordinat: {{ number_format((float) $addressData['lat'], 6) }}, {{ number_format((float) $addressData['lng'], 6) }}</span>
+                            </span>
+                            <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[9px] font-bold">
+                                Area Kota Mojokerto
+                            </span>
+                        </div>
                     </div>
-                </div>
+                @else
+                    <div class="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-center flex flex-col items-center gap-1.5">
+                        <span class="material-symbols-outlined text-slate-400 text-2xl">add_location_alt</span>
+                        <p class="text-xs font-bold text-slate-700">Belum ada alamat pengiriman tersimpan</p>
+                        <p class="text-[11px] text-slate-500 max-w-sm">Tambahkan alamat utamamu di area Kota Mojokerto agar titik antar terisi otomatis saat checkout.</p>
+                    </div>
+                @endif
 
                 <div class="flex items-center justify-end">
                     <button type="button"
                             id="btn-open-edit-address"
                             onclick="openEditAddressModal()"
-                            class="px-4 py-2 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer">
+                            class="w-full sm:w-auto px-4 py-2 bg-blue-900 hover:bg-blue-800 active:scale-98 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer">
                         <span class="material-symbols-outlined text-sm">edit_location</span>
-                        <span>Ubah Alamat Pengiriman</span>
+                        <span>{{ $hasAddr ? 'Ubah Alamat Pengiriman' : 'Atur Alamat Pengiriman' }}</span>
                     </button>
                 </div>
             </div>
@@ -316,6 +445,21 @@
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script>
+        function previewProfileAvatar(input) {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = document.getElementById('profile-avatar-preview');
+                const init = document.getElementById('profile-avatar-initial');
+                if (img) {
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                }
+                if (init) init.classList.add('hidden');
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+
         let profileMap = null;
         let profileMarker = null;
 

@@ -18,6 +18,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -497,7 +499,7 @@ class OwnerDashboardController extends Controller
     }
 
     /**
-     * Memperbarui nama dan/atau kata sandi akun Owner (PPL 37).
+     * Memperbarui nama, email, nomor HP/WA, kata sandi opsional, dan foto profil opsional akun Owner (TC-06 / PPL 37).
      * Endpoint: PUT /owner/profil
      */
     public function updateProfile(Request $request): RedirectResponse
@@ -506,23 +508,77 @@ class OwnerDashboardController extends Controller
         $owner = Auth::user();
 
         $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'name'        => ['required', 'string', 'max:255'],
+            'email'       => ['nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($owner->id)],
+            'telepon'     => ['nullable', 'string', 'max:20'],
+            'password'    => ['nullable', 'string', 'min:8', 'confirmed'],
+            'foto_profil' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'name.required'      => 'Nama lengkap Owner wajib diisi.',
+            'email.email'        => 'Format alamat email tidak valid.',
+            'email.unique'       => 'Alamat email tersebut sudah digunakan oleh akun lain.',
             'password.min'       => 'Kata sandi baru minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+            'foto_profil.image'  => 'File foto profil harus berupa gambar.',
+            'foto_profil.mimes'  => 'Format foto profil harus JPG, JPEG, PNG, atau WEBP.',
+            'foto_profil.max'    => 'Ukuran foto profil maksimal 2 MB.',
         ]);
 
         $owner->name = trim($validated['name']);
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['email'])) {
+            $owner->email = trim($validated['email']);
+        }
+
+        if ($request->has('telepon')) {
+            $digits = preg_replace('/[^0-9]/', '', (string) ($validated['telepon'] ?? ''));
+            $owner->telepon = $digits !== ''
+                ? (str_starts_with($digits, '62') ? '0' . substr($digits, 2) : $digits)
+                : null;
+        }
+
+        if (! empty($validated['password'])) {
             $owner->password = Hash::make($validated['password']);
         }
 
         $owner->save();
 
+        if ($request->boolean('hapus_foto')) {
+            $this->removeOwnerAvatar($owner->id);
+        } elseif ($request->hasFile('foto_profil')) {
+            $this->removeOwnerAvatar($owner->id);
+            $path = $request->file('foto_profil')->store('avatars', 'public');
+            \App\Models\Setting::updateOrCreate(
+                ['key' => 'user_avatar_' . $owner->id],
+                [
+                    'value'       => $path,
+                    'description' => 'Foto profil pengguna #' . $owner->id,
+                ]
+            );
+        }
+
         return back()->with('success', 'Data profil Owner berhasil diperbarui!');
+    }
+
+    /**
+     * Menghapus foto profil Owner agar kembali ke huruf inisial depan.
+     * Endpoint: DELETE /owner/profil/foto
+     */
+    public function deleteAvatar(): RedirectResponse
+    {
+        $this->removeOwnerAvatar((int) Auth::id());
+
+        return back()->with('success', 'Foto profil Owner berhasil dihapus.');
+    }
+
+    private function removeOwnerAvatar(int $userId): void
+    {
+        $key = 'user_avatar_' . $userId;
+        $existingPath = \App\Models\Setting::where('key', $key)->value('value');
+        if (is_string($existingPath) && $existingPath !== '' && Storage::disk('public')->exists($existingPath)) {
+            Storage::disk('public')->delete($existingPath);
+        }
+        \App\Models\Setting::where('key', $key)->delete();
     }
 
     /**
