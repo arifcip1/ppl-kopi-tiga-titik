@@ -253,37 +253,55 @@
       </div>
     </section>
 
-    <!-- 3. Lapak Aktif Hari Ini Card -->
+    <!-- 3. Lapak Aktif Hari Ini Card (Sinkron Dinamis dengan Pengaturan Lapak Owner - TC-02) -->
+    @php
+      $landingLapakNama = $lokasiAktif->nama_lokasi ?? 'Lapak Kopi Tiga Titik Mojokerto';
+      $landingLapakAlamat = $lokasiAktif->alamat ?? 'Kota Mojokerto, Jawa Timur';
+      $landingLapakLat = $lokasiAktif->latitude ?? -7.472600;
+      $landingLapakLng = $lokasiAktif->longitude ?? 112.438500;
+      $landingJamBuka = $jamBuka ?? '15:00';
+      $landingJamTutup = $jamTutup ?? '18:00';
+      $landingIsOpen = ($isLapakOpen ?? true);
+      $landingIsOutside = ($isOutsideOperatingHours ?? false);
+      $landingMapsUrl = 'https://www.google.com/maps/search/?api=1&query=' . $landingLapakLat . ',' . $landingLapakLng;
+    @endphp
     <section id="lokasi-lapak" class="w-full px-4 sm:px-6 md:px-12 py-6 bg-slate-50">
       <div class="w-full p-4 sm:p-5 md:p-6 bg-white rounded-2xl shadow-sm border border-slate-200/90 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         
         <div class="flex items-start gap-3 sm:gap-4">
-          <div class="w-11 h-11 sm:w-12 sm:h-12 bg-sky-100 text-blue-900 rounded-2xl flex justify-center items-center shrink-0 border border-sky-200/60 shadow-xs">
-            <span class="material-symbols-outlined text-2xl text-blue-900">storefront</span>
+          <div class="w-11 h-11 sm:w-12 sm:h-12 {{ $landingIsOpen ? 'bg-sky-100 text-blue-900 border-sky-200/60' : 'bg-rose-100 text-rose-700 border-rose-200/60' }} rounded-2xl flex justify-center items-center shrink-0 border shadow-xs">
+            <span class="material-symbols-outlined text-2xl">storefront</span>
           </div>
           
           <div class="flex flex-col gap-1">
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 bg-blue-50 text-blue-900 border border-blue-200/70 rounded-full text-[10px] font-bold font-['Inter'] flex items-center gap-1">
-                <span class="w-1.5 h-1.5 bg-blue-900 rounded-full animate-ping"></span>
-                <span>Lapak Aktif Hari Ini</span>
-              </span>
+              @if($landingIsOpen)
+                <span class="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-full text-[10px] font-bold font-['Inter'] flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-ping"></span>
+                  <span>Lapak Aktif Hari Ini • Buka</span>
+                </span>
+              @else
+                <span class="px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded-full text-[10px] font-bold font-['Inter'] flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 bg-rose-600 rounded-full"></span>
+                  <span>{{ $landingIsOutside ? 'Lapak Tutup (Di Luar Jam)' : 'Lapak Tutup' }}</span>
+                </span>
+              @endif
               <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-full text-[10px] font-semibold font-['Inter'] border border-slate-200/70">
-                ⏰ Buka Sore 15.00 - 18.00 WIB
+                ⏰ Jam Operasional {{ $landingJamBuka }} - {{ $landingJamTutup }} WIB
               </span>
             </div>
             <h3 class="text-zinc-900 text-base sm:text-lg font-bold font-['Plus_Jakarta_Sans'] mt-0.5">
-              Jl. Benteng Pancasila (Benpas)
+              {{ $landingLapakNama }}
             </h3>
             <p class="text-gray-600 text-xs sm:text-sm font-normal font-['Plus_Jakarta_Sans']">
-              Melayani dine-in di trotoar atau takeaway. Kec. Magersari, Kota Mojokerto.
+              {{ $landingLapakAlamat }}
             </p>
           </div>
         </div>
 
         <!-- Maps Action Button -->
         <div class="w-full md:w-auto flex items-center justify-end">
-          <a href="https://maps.google.com/?q=Benteng+Pancasila+Mojokerto" target="_blank" class="w-full md:w-auto px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-zinc-900 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold font-['Inter'] transition-colors border border-slate-200/80 cursor-pointer shadow-xs">
+          <a href="{{ $landingMapsUrl }}" target="_blank" rel="noopener noreferrer" class="w-full md:w-auto px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-zinc-900 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold font-['Inter'] transition-colors border border-slate-200/80 cursor-pointer shadow-xs">
             <span>Buka di Google Maps</span>
             <span class="material-symbols-outlined text-sm">open_in_new</span>
           </a>

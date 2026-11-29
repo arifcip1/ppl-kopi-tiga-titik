@@ -1209,11 +1209,11 @@
         showPosToast('Nota ' + kode + ' berhasil diunduh sebagai PNG!', 'success', 'Nota PNG Diunduh');
     }
 
-    // Unduh Nota Transaksi POS langsung sebagai Dokumen PDF tanpa keluar dari halaman POS
+    // Unduh Nota Transaksi POS langsung sebagai Dokumen PDF (Direct jsPDF addImage — 1 halaman penuh, bebas blank)
     function downloadPosReceiptPdf() {
         const btn = document.getElementById('btnDownloadPosPdf');
         const btnText = document.getElementById('btnDownloadPosPdfText');
-        const { canvas, kode, width, height } = buildPosReceiptCanvas();
+        const { canvas, kode } = buildPosReceiptCanvas();
 
         if (typeof html2pdf === 'undefined') {
             showPosToast('Library PDF belum siap, mencoba mengunduh sebagai PNG...', 'warning', 'Info');
@@ -1224,32 +1224,24 @@
         if (btn) btn.disabled = true;
         if (btnText) btnText.textContent = 'Membuat PDF...';
 
-        const imgData = canvas.toDataURL('image/png');
-        const wrapper = document.createElement('div');
-        wrapper.style.width = width + 'px';
-        wrapper.style.background = '#ffffff';
-        wrapper.style.padding = '0';
-        wrapper.style.margin = '0';
+        const marginMm = 5;
+        const pageWidthMm = 120;
+        const contentWidthMm = pageWidthMm - (marginMm * 2);
+        const contentHeightMm = (canvas.height / canvas.width) * contentWidthMm;
+        const pageHeightMm = Math.ceil(contentHeightMm + (marginMm * 2)) + 2;
 
-        const img = document.createElement('img');
-        img.src = imgData;
-        img.style.width = width + 'px';
-        img.style.height = height + 'px';
-        img.style.display = 'block';
-        wrapper.appendChild(img);
-
-        const pdfWidthMm = 110;
-        const pdfHeightMm = Math.ceil((height / width) * pdfWidthMm) + 8;
-
-        const opt = {
-            margin:       [4, 4, 4, 4],
-            filename:     `Nota-POS-${kode}.pdf`,
-            image:        { type: 'png', quality: 1 },
-            html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-            jsPDF:        { unit: 'mm', format: [pdfWidthMm + 8, pdfHeightMm], orientation: 'portrait' }
-        };
-
-        html2pdf().set(opt).from(wrapper).save()
+        html2pdf()
+            .set({
+                margin: marginMm,
+                filename: `Nota-POS-${kode}.pdf`,
+                enableLinks: false,
+                image: { type: 'png', quality: 1 },
+                jsPDF: { unit: 'mm', format: [pageWidthMm, pageHeightMm], orientation: 'portrait' }
+            })
+            .setPageSize()
+            .from(canvas, 'canvas')
+            .toPdf()
+            .save()
             .then(() => {
                 showPosToast('Nota ' + kode + ' berhasil diunduh sebagai PDF!', 'success', 'Nota PDF Diunduh');
             })

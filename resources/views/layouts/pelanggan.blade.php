@@ -8,9 +8,6 @@
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}?v=1">
     <link rel="shortcut icon" type="image/png" href="{{ asset('images/logo.png') }}?v=1">
     <link rel="apple-touch-icon" href="{{ asset('images/logo.png') }}?v=1">
-    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}?v=1">
-    <link rel="shortcut icon" type="image/png" href="{{ asset('images/logo.png') }}?v=1">
-    <link rel="apple-touch-icon" href="{{ asset('images/logo.png') }}?v=1">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,9 +48,13 @@
             @auth
                 <!-- Identitas Akun Pelanggan -->
                 <div class="mx-3 my-2 p-2 bg-blue-50/70 rounded-xl border border-blue-100/80 flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-blue-900 text-white font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
-                        {{ strtoupper(substr(Auth::user()->name ?? 'P', 0, 1)) }}
-                    </div>
+                    @if(!empty($authAvatarUrl))
+                        <img src="{{ $authAvatarUrl }}" alt="Foto Profil" class="w-7 h-7 rounded-lg object-cover shadow-xs shrink-0 border border-blue-200">
+                    @else
+                        <div class="w-7 h-7 rounded-lg bg-blue-900 text-white font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
+                            {{ strtoupper(substr(Auth::user()->name ?? 'P', 0, 1)) }}
+                        </div>
+                    @endif
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-1">
                             <span class="text-xs font-bold text-slate-900 truncate font-['Plus_Jakarta_Sans']">{{ Auth::user()->name ?? 'Pelanggan' }}</span>

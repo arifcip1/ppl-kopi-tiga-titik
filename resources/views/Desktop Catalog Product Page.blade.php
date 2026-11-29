@@ -43,80 +43,71 @@
         $isLapakOpen = ($statusLapak ?? 'buka') === 'buka';
     @endphp
 
-    <!-- 1. Kartu Informasi Titik Lapak Hari Ini & Pemilih Layanan (Rapi & Terstruktur) -->
-    <div class="p-4 md:p-5 bg-white rounded-2xl shadow-xs border border-slate-200/90 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
-        <!-- Kiri: Identitas Lapak, Alamat, Koordinat & Tombol Peta -->
-        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+    <!-- 1. Kartu Informasi Titik Lapak Hari Ini (Rapi di Desktop & Mobile - TC-04) -->
+    <div class="p-3.5 sm:p-4 md:p-5 bg-white rounded-2xl shadow-xs border border-slate-200/90 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3.5">
+        <!-- Kiri: Identitas Lapak, Status, Jam & Alamat -->
+        <div class="flex items-start gap-3 min-w-0 flex-1">
             <!-- Ikon Lapak -->
-            <div class="w-11 h-11 rounded-2xl {{ $isLapakOpen ? 'bg-blue-50 text-blue-900 border-blue-100' : 'bg-rose-50 text-rose-700 border-rose-100' }} border flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-                <span class="material-symbols-outlined text-2xl">storefront</span>
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl {{ $isLapakOpen ? 'bg-blue-50 text-blue-900 border-blue-100' : 'bg-rose-50 text-rose-700 border-rose-100' }} border flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                <span class="material-symbols-outlined text-xl sm:text-2xl">storefront</span>
             </div>
 
             <!-- Rincian Lokasi Lapak -->
             <div class="min-w-0 flex-1 flex flex-col gap-1.5">
-                <!-- Baris 1: Nama Lapak + Status + Jam Operasional -->
-                <div class="flex items-center flex-wrap gap-2">
+                <!-- Baris 1: Nama Lapak + Status -->
+                <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
                     <h2 class="text-xs sm:text-sm md:text-base font-extrabold text-slate-900 font-['Plus_Jakarta_Sans'] leading-snug">
                         Lapak: {{ $lapakNama }}
                     </h2>
 
                     @if($isLapakOpen)
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold rounded-full">
-                            <span class="relative flex h-2 w-2">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold rounded-full">
+                            <span class="relative flex h-1.5 w-1.5">
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                             </span>
                             <span>Buka</span>
                         </span>
                     @else
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold rounded-full">
-                            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold rounded-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                             <span>Tutup</span>
                         </span>
                     @endif
 
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-slate-100 rounded-full border border-slate-200/80 text-[10px] font-bold text-slate-600">
-                        <span class="material-symbols-outlined text-[13px] text-blue-900">schedule</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 rounded-full border border-slate-200/80 text-[10px] font-bold text-slate-600">
+                        <span class="material-symbols-outlined text-[12px] text-blue-900">schedule</span>
                         <span>{{ $jamBuka ?? '15:00' }} - {{ $jamTutup ?? '18:00' }} WIB</span>
                     </span>
                 </div>
 
                 <!-- Baris 2: Alamat Lengkap -->
-                <p class="text-xs text-slate-600 leading-relaxed flex items-start gap-1">
+                <p class="text-[11px] sm:text-xs text-slate-600 leading-relaxed flex items-start gap-1">
                     <span class="material-symbols-outlined text-sm text-rose-500 shrink-0 mt-0.5">location_on</span>
                     <span>{{ $lapakAlamat }}</span>
                 </p>
 
-                <!-- Baris 3: Titik Koordinat Pasti & Tombol Lihat Peta -->
-                <div class="flex items-center flex-wrap gap-2 pt-0.5">
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 border border-slate-200/90 rounded-lg text-[10px] font-mono font-semibold text-slate-600" title="Koordinat GPS Titik Lapak">
-                        <span class="material-symbols-outlined text-[13px] text-blue-900">my_location</span>
+                <!-- Baris 3: Koordinat Ringkas -->
+                <div class="flex items-center">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 border border-slate-200/90 rounded-lg text-[10px] font-mono font-semibold text-slate-500" title="Koordinat GPS Titik Lapak">
+                        <span class="material-symbols-outlined text-[12px] text-blue-900">my_location</span>
                         <span>{{ $lapakCoordsFormatted }}</span>
                     </span>
-
-                    <button type="button" onclick="openLapakMapModal()" class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 hover:bg-blue-900 text-blue-900 hover:text-white border border-blue-200 hover:border-blue-900 rounded-lg text-[11px] font-bold transition-all cursor-pointer shadow-2xs">
-                        <span class="material-symbols-outlined text-[14px]">map</span>
-                        <span>Lihat Titik Peta Lapak</span>
-                    </button>
-
-                    <a href="https://www.google.com/maps/search/?api=1&query={{ $lapakLat }},{{ $lapakLng }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-900 border border-slate-200 rounded-lg text-[11px] font-semibold transition-colors">
-                        <span class="material-symbols-outlined text-[14px]">open_in_new</span>
-                        <span>Google Maps</span>
-                    </a>
                 </div>
             </div>
         </div>
 
-        <!-- Kanan: Delivery / Self Pickup Switcher (Proporsional & Tidak Terjepit) -->
-        <div class="p-1 bg-slate-100 rounded-xl border border-slate-200/80 flex items-center gap-1 shrink-0 self-start lg:self-center w-full sm:w-auto justify-center">
-            <button id="btn-delivery" type="button" onclick="setServiceType('delivery')" class="flex-1 sm:flex-initial px-4 py-2 bg-blue-900 text-white rounded-lg shadow-xs text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <span class="material-symbols-outlined text-base">moped</span>
-                <span>Delivery</span>
+        <!-- Kanan: Tombol Peta Lapak & Google Maps (Grid 2 kolom rapi di mobile, baris di desktop) -->
+        <div class="grid grid-cols-2 md:flex md:items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+            <button type="button" onclick="openLapakMapModal()" class="px-3 py-2 bg-blue-50 hover:bg-blue-900 text-blue-900 hover:text-white border border-blue-200 hover:border-blue-900 rounded-xl text-[11px] font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span class="material-symbols-outlined text-[15px]">map</span>
+                <span>Peta Lapak</span>
             </button>
-            <button id="btn-pickup" type="button" onclick="setServiceType('pickup')" class="flex-1 sm:flex-initial px-4 py-2 text-slate-600 hover:text-slate-900 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap">
-                <span class="material-symbols-outlined text-base">storefront</span>
-                <span>Self Pickup</span>
-            </button>
+
+            <a href="https://www.google.com/maps/search/?api=1&query={{ $lapakLat }},{{ $lapakLng }}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-blue-900 border border-slate-200 rounded-xl text-[11px] font-semibold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+                <span>Google Maps</span>
+            </a>
         </div>
     </div>
 

@@ -420,7 +420,7 @@
                     </span>
                 </div>
 
-                <!-- Tombol Aksi Bawah & Nota Digital (FR-13 - PPL 24) -->
+                <!-- Tombol Aksi Bawah & Nota Digital (FR-13 & FR-5.7 Cancel) -->
                 <div class="flex flex-col gap-2 pt-2">
                     @if($order->isWaitingPayment())
                         <a href="{{ route('payment', $order->kode) }}" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs">
@@ -428,9 +428,15 @@
                             <span>Bayar Sekarang via QRIS</span>
                         </a>
                     @endif
+                    @if($order->canBeCancelledByCustomer())
+                        <button type="button" onclick="openCancelTrackingModal()" class="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                            <span class="material-symbols-outlined text-sm">cancel</span>
+                            <span>Batalkan Pesanan</span>
+                        </button>
+                    @endif
                     <a href="{{ route('orders.nota', $order->kode) }}" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs">
                         <span class="material-symbols-outlined text-sm">receipt_long</span>
-                        <span>Lihat & Unduh Nota Digital</span>
+                        <span>{{ $order->isCompleted() ? 'Lihat & Cetak Nota Digital' : 'Lihat Rincian Nota' }}</span>
                     </a>
 
                     @php
@@ -462,11 +468,49 @@
 
 @endif
 
+@if(isset($order) && $order && $order->canBeCancelledByCustomer())
+    <!-- Modal Konfirmasi Pembatalan Pesanan (FR-5.7 / TC-16) -->
+    <div id="modal-cancel-tracking-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-200" onclick="if (event.target === this) closeCancelTrackingModal()">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-100 text-center flex flex-col items-center">
+            <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center mb-3">
+                <span class="material-symbols-outlined text-3xl">cancel</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base font-['Plus_Jakarta_Sans']">Batalkan Pesanan Ini?</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                Pesanan <strong class="text-slate-900">#{{ $order->kode }}</strong> akan dibatalkan dan stok produk akan otomatis dikembalikan ke katalog.
+            </p>
+            <form method="POST" action="{{ route('orders.cancel', $order->id) }}" class="mt-5 w-full grid grid-cols-2 gap-2.5">
+                @csrf
+                <button type="button" onclick="closeCancelTrackingModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                    Kembali
+                </button>
+                <button type="submit" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer">
+                    Ya, Batalkan
+                </button>
+            </form>
+        </div>
+    </div>
+@endif
+
 @endsection
 
 @push('scripts')
 @if(isset($order) && $order)
 <script>
+    function openCancelTrackingModal() {
+        const modal = document.getElementById('modal-cancel-tracking-confirm');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        setTimeout(() => modal.classList.remove('opacity-0'), 10);
+    }
+
+    function closeCancelTrackingModal() {
+        const modal = document.getElementById('modal-cancel-tracking-confirm');
+        if (!modal) return;
+        modal.classList.add('opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 200);
+    }
+
     // Live Polling Real-time Status Pesanan Tanpa Refresh Manual (Point 5)
     (function () {
         const orderKode = "{{ $order->kode }}";

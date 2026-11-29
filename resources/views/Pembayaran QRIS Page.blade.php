@@ -302,14 +302,62 @@
             </a>
         </div>
 
+        <!-- Tombol Batalkan Pesanan Sebelum Dibayar (FR-5.7 / TC-16) -->
+        @if(isset($order) && $order && $order->canBeCancelledByCustomer())
+            <button type="button"
+                    onclick="openCancelQrisModal()"
+                    class="w-full py-2.5 px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-base">cancel</span>
+                <span>Batalkan Pesanan</span>
+            </button>
+        @endif
+
     </div>
 
 </div>
+
+@if(isset($order) && $order && $order->canBeCancelledByCustomer())
+    <!-- Modal Konfirmasi Batalkan Pesanan di Halaman QRIS -->
+    <div id="modal-cancel-qris-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-200" onclick="if (event.target === this) closeCancelQrisModal()">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-100 text-center flex flex-col items-center">
+            <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center mb-3">
+                <span class="material-symbols-outlined text-3xl">cancel</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base font-['Plus_Jakarta_Sans']">Batalkan Pesanan Ini?</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                Pesanan <strong class="text-slate-900">#{{ $order->kode }}</strong> akan dibatalkan dan stok produk yang ditahan akan otomatis dikembalikan.
+            </p>
+            <form method="POST" action="{{ route('orders.cancel', $order->id) }}" class="mt-5 w-full grid grid-cols-2 gap-2.5">
+                @csrf
+                <button type="button" onclick="closeCancelQrisModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                    Kembali
+                </button>
+                <button type="submit" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer">
+                    Ya, Batalkan
+                </button>
+            </form>
+        </div>
+    </div>
+@endif
 
 @endsection
 
 @push('scripts')
 <script>
+    function openCancelQrisModal() {
+        const modal = document.getElementById('modal-cancel-qris-confirm');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        setTimeout(() => modal.classList.remove('opacity-0'), 10);
+    }
+
+    function closeCancelQrisModal() {
+        const modal = document.getElementById('modal-cancel-qris-confirm');
+        if (!modal) return;
+        modal.classList.add('opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 200);
+    }
+
     const orderKode = "{{ $order->kode ?? '' }}";
     const orderId = "{{ $order->id ?? '' }}";
     let remainingSeconds = parseInt("{{ $remainingSeconds ?? 600 }}", 10);

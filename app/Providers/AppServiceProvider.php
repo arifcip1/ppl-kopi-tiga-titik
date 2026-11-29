@@ -71,8 +71,17 @@ class AppServiceProvider extends ServiceProvider
                 $lapakClosedMessage = $operational['closed_message'];
             }
 
+            $authAvatarUrl = null;
+            if (Auth::check() && Schema::hasTable('settings')) {
+                $avatarPath = \App\Models\Setting::where('key', 'user_avatar_' . Auth::id())->value('value');
+                if (is_string($avatarPath) && $avatarPath !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($avatarPath)) {
+                    $authAvatarUrl = asset('storage/' . $avatarPath);
+                }
+            }
+
             $view->with([
                 'cartCount'               => $cartCount,
+                'authAvatarUrl'           => $authAvatarUrl,
                 'lokasiAktif'             => $lokasiAktif,
                 'jamBuka'                 => $jamBuka,
                 'jamTutup'                => $jamTutup,
